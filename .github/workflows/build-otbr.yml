@@ -1,0 +1,43 @@
+name: Build OTBR ARMv7 Image
+
+on:
+  workflow_dispatch: # Start handmatig met een knop in GitHub
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone OpenThread Border Router
+        uses: actions/checkout@v4
+        with:
+          repository: openthread/ot-br-posix
+          ref: main
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm/v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build ARMv7 Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: etc/docker/border-router/Dockerfile
+          platforms: linux/arm/v7
+          tags: openthread/border-router:local
+          outputs: type=docker,dest=/tmp/otbr-armv7.tar
+
+      - name: Compress Image
+        run: gzip /tmp/otbr-armv7.tar
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: otbr-armv7-image
+          path: /tmp/otbr-armv7.tar.gz
+          retention-days: 5
